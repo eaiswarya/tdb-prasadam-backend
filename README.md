@@ -82,14 +82,17 @@ Counters: `PAMBA`, `SANNIDHANAM`, `NILAKKAL`. Phone: 10-digit Indian mobile numb
 | GET | `/api/temples/{templeId}/orders` | 200 page of orders, 400 invalid parameter, 404 unknown temple |
 
 Query parameters (all optional): `collectionDate` (`YYYY-MM-DD`), `status` (`PLACED`, `CANCELLED`), `phone` (10 digits),
-`page` (1-based, default 1), `size` (1–100, default 20). Results are always sorted newest first (`placedAt desc, id desc`),
-so paging is stable.
+`page` (1-based, default 1), `size` (1–100, default 20), `asOf` (snapshot id from a previous response).
+Results are always sorted newest first (`placedAt desc, id desc`). Every response returns `asOf`, the highest order id
+at the time of the first request. Pass it back when fetching the next pages, so orders placed in between can't shift rows
+between pages.
 
 ```bash
 curl -s "localhost:8080/api/temples/1/orders?phone=9876543210"
-curl -s "localhost:8080/api/temples/1/orders?collectionDate=2026-12-31&status=PLACED&page=2&size=20"
+curl -s "localhost:8080/api/temples/1/orders?collectionDate=2026-12-31&status=PLACED&page=1&size=20"
+curl -s "localhost:8080/api/temples/1/orders?collectionDate=2026-12-31&status=PLACED&page=2&size=20&asOf=1234"
 ```
-Response: `{ "items": [...], "page": 2, "size": 20, "totalElements": 45, "totalPages": 3 }`
+Response: `{ "items": [...], "page": 2, "size": 20, "totalElements": 45, "totalPages": 3, "asOf": 1234 }`
 
 ## Pull requests
 | Problem | PR |
