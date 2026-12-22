@@ -40,7 +40,7 @@ public class OrderMapper {
     private OrderLineResponse toLineResponse(OrderLine line) {
         return new OrderLineResponse(
                 line.getItem().getId(),
-                line.getItem().getName(),
+                line.getItemName(),
                 line.getQuantity(),
                 line.getUnitPrice(),
                 line.getLineTotal());

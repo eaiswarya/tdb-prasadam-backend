@@ -20,14 +20,14 @@ public interface OrderRepository extends JpaRepository<PrasadamOrder, Long>, Jpa
 
     @Query("""
            select new com.example.app.dto.response.ItemCollectionResponse(
-                      l.item.id, l.item.name, sum(l.quantity), count(distinct o.id), sum(l.lineTotal))
+                      l.item.id, l.itemName, sum(l.quantity), count(distinct o.id), sum(l.lineTotal))
            from PrasadamOrder o join o.lines l
            where o.temple.id = :templeId
              and o.placedAt >= :from
              and o.placedAt < :to
              and o.status <> com.example.app.entity.OrderStatus.CANCELLED
-           group by l.item.id, l.item.name
-           order by l.item.name""")
+           group by l.item.id, l.itemName
+           order by l.itemName, l.item.id""")
     List<ItemCollectionResponse> collectionByItem(
             @Param("templeId") Long templeId, @Param("from") Instant from, @Param("to") Instant to);
 

@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -116,6 +117,19 @@ class DailyCollectionReportApiTest {
                 .contains("\"amount\":30.30")
                 .contains("\"amount\":0.60");
         assertThat(JsonPath.<List<Integer>>read(body, "$.items[*].quantity")).containsExactly(3, 3);
+    }
+
+    @Test
+    void report_showsItemNameAsOrdered_evenAfterRename() throws Exception {
+        placeOrder(1, line(aravana, 1));
+        mockMvc.perform(put("/api/items/" + aravana).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Aravana 500g\",\"price\":12.00,\"active\":true,\"dailyLimit\":5}"))
+                .andExpect(status().isOk());
+
+        String body = report("2026-01-16");
+
+        assertThat(JsonPath.<List<String>>read(body, "$.items[*].itemName")).containsExactly("Aravana");
+        assertThat(body).contains("\"totalAmount\":10.10");
     }
 
     @Test
