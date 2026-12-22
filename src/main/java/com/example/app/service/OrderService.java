@@ -10,6 +10,7 @@ import com.example.app.exception.BadRequestException;
 import com.example.app.exception.ConflictException;
 import com.example.app.exception.NotFoundException;
 import com.example.app.mapper.OrderMapper;
+import com.example.app.repository.OrderLineRepository;
 import com.example.app.repository.OrderRepository;
 import com.example.app.repository.PrasadamItemRepository;
 import com.example.app.repository.TempleRepository;
@@ -29,6 +30,7 @@ public class OrderService {
     private final TempleRepository templeRepository;
     private final PrasadamItemRepository itemRepository;
     private final OrderRepository orderRepository;
+    private final OrderLineRepository orderLineRepository;
     private final OrderMapper orderMapper;
     private final Clock clock;
 
@@ -36,11 +38,13 @@ public class OrderService {
             TempleRepository templeRepository,
             PrasadamItemRepository itemRepository,
             OrderRepository orderRepository,
+            OrderLineRepository orderLineRepository,
             OrderMapper orderMapper,
             Clock clock) {
         this.templeRepository = templeRepository;
         this.itemRepository = itemRepository;
         this.orderRepository = orderRepository;
+        this.orderLineRepository = orderLineRepository;
         this.orderMapper = orderMapper;
         this.clock = clock;
     }
@@ -66,8 +70,11 @@ public class OrderService {
                 request.counter(),
                 request.collectionDate(),
                 Instant.now(clock));
-        quantityByItemId.forEach((itemId, quantity) ->
-                order.addLine(orderableItem(itemsById.get(itemId), itemId, temple), quantity));
+        quantityByItemId.forEach((itemId, quantity) -> {
+            PrasadamItem item = orderableItem(itemsById.get(itemId), itemId, temple);
+            checkDailyLimit(item, request.collectionDate(), quantity);
+            order.addLine(item, quantity);
+        });
 
         return orderMapper.toResponse(orderRepository.save(order));
     }
@@ -77,6 +84,15 @@ public class OrderService {
         return orderRepository.findById(id)
                 .map(orderMapper::toResponse)
                 .orElseThrow(() -> new NotFoundException("Order %d not found".formatted(id)));
+    }
+
+    private void checkDailyLimit(PrasadamItem item, LocalDate collectionDate, int quantity) {
+        long alreadyOrdered = orderLineRepository.orderedQuantity(item.getId(), collectionDate);
+        if (item.exceedsDailyLimit(alreadyOrdered, quantity)) {
+            long left = Math.max(0, item.getDailyLimit() - alreadyOrdered);
+            throw new ConflictException("Daily limit reached for '%s' on %s: %d of %d left"
+                    .formatted(item.getName(), collectionDate, left, item.getDailyLimit()));
+        }
     }
 
     private PrasadamItem orderableItem(PrasadamItem item, Long itemId, Temple temple) {
