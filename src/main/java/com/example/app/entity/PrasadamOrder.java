@@ -50,6 +50,8 @@ public class PrasadamOrder {
 
     private Instant placedAt;
 
+    private Instant cancelledAt;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderLine> lines = new ArrayList<>();
 
@@ -77,6 +79,15 @@ public class PrasadamOrder {
         OrderLine line = new OrderLine(this, item, quantity);
         lines.add(line);
         total = total.add(line.getLineTotal());
+    }
+
+    public boolean isCancelled() {
+        return status == OrderStatus.CANCELLED;
+    }
+
+    public void cancel(Instant at) {
+        this.status = OrderStatus.CANCELLED;
+        this.cancelledAt = at;
     }
 
     public Long getId() {
@@ -113,6 +124,10 @@ public class PrasadamOrder {
 
     public Instant getPlacedAt() {
         return placedAt;
+    }
+
+    public Instant getCancelledAt() {
+        return cancelledAt;
     }
 
     public List<OrderLine> getLines() {

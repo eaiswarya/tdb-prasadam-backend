@@ -21,6 +21,7 @@ public class OrderMapper {
                 order.getStatus(),
                 order.getTotal(),
                 order.getPlacedAt(),
+                order.getCancelledAt(),
                 order.getLines().stream().map(this::toLineResponse).toList());
     }
 

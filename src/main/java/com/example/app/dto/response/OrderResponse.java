@@ -17,5 +17,6 @@ public record OrderResponse(
         OrderStatus status,
         BigDecimal total,
         Instant placedAt,
+        Instant cancelledAt,
         List<OrderLineResponse> lines) {
 }

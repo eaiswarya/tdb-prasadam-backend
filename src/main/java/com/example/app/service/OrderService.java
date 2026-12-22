@@ -94,6 +94,17 @@ public class OrderService {
         }
     }
 
+    @Transactional
+    public OrderResponse cancel(Long id) {
+        PrasadamOrder order = orderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new NotFoundException("Order %d not found".formatted(id)));
+        if (order.isCancelled()) {
+            throw new ConflictException("Order %d is already cancelled".formatted(id));
+        }
+        order.cancel(Instant.now(clock));
+        return orderMapper.toResponse(order);
+    }
+
     private PrasadamItem orderableItem(PrasadamItem item, Long itemId, Temple temple) {
         if (item == null || !item.belongsTo(temple)) {
             throw new NotFoundException("Item %d not found in temple %d".formatted(itemId, temple.getId()));
