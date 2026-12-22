@@ -60,7 +60,7 @@ public class OrderService {
         Map<Long, Integer> quantityByItemId = request.items().stream()
                 .collect(Collectors.toMap(
                         OrderLineRequest::itemId, OrderLineRequest::quantity, Integer::sum, TreeMap::new));
-        Map<Long, PrasadamItem> itemsById = itemRepository.findAllById(quantityByItemId.keySet()).stream()
+        Map<Long, PrasadamItem> itemsById = itemRepository.findAllByIdForUpdate(quantityByItemId.keySet()).stream()
                 .collect(Collectors.toMap(PrasadamItem::getId, Function.identity()));
 
         PrasadamOrder order = new PrasadamOrder(
