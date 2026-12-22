@@ -133,4 +133,4 @@ curl -s "localhost:8080/api/temples/1/reports/daily-collection?date=2026-12-22"
 | P1 – Items and Orders API | [#5](https://github.com/eaiswarya/tdb-prasadam-backend/pull/5) |
 | P2 – Order Search | [#6](https://github.com/eaiswarya/tdb-prasadam-backend/pull/6) |
 | P3 – Daily Limits | [#7](https://github.com/eaiswarya/tdb-prasadam-backend/pull/7) |
-| P4 – Cancellation and Daily Collection | _pending_ |
+| P4 – Cancellation and Daily Collection | [#8](https://github.com/eaiswarya/tdb-prasadam-backend/pull/8) |
