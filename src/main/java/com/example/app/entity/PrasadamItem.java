@@ -31,20 +31,25 @@ public class PrasadamItem {
 
     private boolean active;
 
+    private Integer dailyLimit;
+
     protected PrasadamItem() {
     }
 
-    public PrasadamItem(Temple temple, String name, BigDecimal price, boolean active) {
+    public PrasadamItem(Temple temple, String name, BigDecimal price, boolean active, Integer dailyLimit) {
         this.temple = temple;
-        this.name = name.strip();
-        this.price = price.setScale(2, RoundingMode.HALF_UP);
-        this.active = active;
+        update(name, price, active, dailyLimit);
     }
 
-    public void update(String name, BigDecimal price, boolean active) {
+    public final void update(String name, BigDecimal price, boolean active, Integer dailyLimit) {
         this.name = name.strip();
         this.price = price.setScale(2, RoundingMode.HALF_UP);
         this.active = active;
+        this.dailyLimit = dailyLimit;
+    }
+
+    public boolean exceedsDailyLimit(long alreadyOrdered, int requested) {
+        return dailyLimit != null && alreadyOrdered + requested > dailyLimit;
     }
 
     public boolean belongsTo(Temple other) {
@@ -69,5 +74,9 @@ public class PrasadamItem {
 
     public boolean isActive() {
         return active;
+    }
+
+    public Integer getDailyLimit() {
+        return dailyLimit;
     }
 }

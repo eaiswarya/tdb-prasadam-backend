@@ -10,5 +10,6 @@ import java.math.BigDecimal;
 public record ItemRequest(
         @NotBlank @Size(max = 100) String name,
         @NotNull @Positive @Digits(integer = 10, fraction = 2) BigDecimal price,
-        @NotNull Boolean active) {
+        @NotNull Boolean active,
+        @Positive Integer dailyLimit) {
 }
