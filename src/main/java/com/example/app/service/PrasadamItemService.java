@@ -34,7 +34,7 @@ public class PrasadamItemService {
         if (itemRepository.existsByTempleIdAndNameIgnoreCase(templeId, name)) {
             throw new ConflictException("Item '%s' already exists in temple %d".formatted(name, templeId));
         }
-        PrasadamItem item = new PrasadamItem(temple, name, request.price(), request.active());
+        PrasadamItem item = new PrasadamItem(temple, name, request.price(), request.active(), request.dailyLimit());
         return itemMapper.toResponse(itemRepository.save(item));
     }
 
@@ -55,7 +55,7 @@ public class PrasadamItemService {
         if (itemRepository.existsByTempleIdAndNameIgnoreCaseAndIdNot(templeId, name, itemId)) {
             throw new ConflictException("Item '%s' already exists in temple %d".formatted(name, templeId));
         }
-        item.update(name, request.price(), request.active());
+        item.update(name, request.price(), request.active(), request.dailyLimit());
         return itemMapper.toResponse(itemRepository.saveAndFlush(item));
     }
 

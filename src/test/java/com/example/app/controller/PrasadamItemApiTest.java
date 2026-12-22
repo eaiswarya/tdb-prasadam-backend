@@ -44,6 +44,26 @@ class PrasadamItemApiTest {
     }
 
     @Test
+    void createItem_withDailyLimit_returnsLimit() throws Exception {
+        mockMvc.perform(post("/api/temples/1/items").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Aravana\",\"price\":100,\"active\":true,\"dailyLimit\":500}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.dailyLimit").value(500));
+        mockMvc.perform(post("/api/temples/1/items").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Appam\",\"price\":50,\"active\":true}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.dailyLimit").doesNotExist());
+    }
+
+    @Test
+    void createItem_zeroDailyLimit_returns400() throws Exception {
+        mockMvc.perform(post("/api/temples/1/items").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Aravana\",\"price\":100,\"active\":true,\"dailyLimit\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("dailyLimit"));
+    }
+
+    @Test
     void createItem_integerPrice_isReturnedWithTwoDecimals() throws Exception {
         mockMvc.perform(post("/api/temples/1/items").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Unniyappam\",\"price\":100,\"active\":true}"))

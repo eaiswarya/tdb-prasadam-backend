@@ -9,6 +9,11 @@ public class ItemMapper {
 
     public ItemResponse toResponse(PrasadamItem item) {
         return new ItemResponse(
-                item.getId(), item.getTemple().getId(), item.getName(), item.getPrice(), item.isActive());
+                item.getId(),
+                item.getTemple().getId(),
+                item.getName(),
+                item.getPrice(),
+                item.isActive(),
+                item.getDailyLimit());
     }
 }

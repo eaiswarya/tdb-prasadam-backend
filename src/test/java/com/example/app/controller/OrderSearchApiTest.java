@@ -62,8 +62,8 @@ class OrderSearchApiTest {
     void setUp() {
         deleteOrdersAndItems();
         tomorrow = LocalDate.now(clock).plusDays(1);
-        sabarimalaItemId = itemService.create(1L, new ItemRequest("Aravana", new BigDecimal("100.00"), true)).id();
-        guruvayurItemId = itemService.create(2L, new ItemRequest("Palpayasam", new BigDecimal("40.00"), true)).id();
+        sabarimalaItemId = itemService.create(1L, new ItemRequest("Aravana", new BigDecimal("100.00"), true, null)).id();
+        guruvayurItemId = itemService.create(2L, new ItemRequest("Palpayasam", new BigDecimal("40.00"), true, null)).id();
     }
 
     @AfterEach

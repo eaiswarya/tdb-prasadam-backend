@@ -56,7 +56,7 @@ public class OrderService {
         Map<Long, Integer> quantityByItemId = request.items().stream()
                 .collect(Collectors.toMap(
                         OrderLineRequest::itemId, OrderLineRequest::quantity, Integer::sum, TreeMap::new));
-        Map<Long, PrasadamItem> itemsById = itemRepository.findAllById(quantityByItemId.keySet()).stream()
+        Map<Long, PrasadamItem> itemsById = itemRepository.findAllByIdForUpdate(quantityByItemId.keySet()).stream()
                 .collect(Collectors.toMap(PrasadamItem::getId, Function.identity()));
 
         PrasadamOrder order = new PrasadamOrder(
@@ -66,8 +66,11 @@ public class OrderService {
                 request.counter(),
                 request.collectionDate(),
                 Instant.now(clock));
-        quantityByItemId.forEach((itemId, quantity) ->
-                order.addLine(orderableItem(itemsById.get(itemId), itemId, temple), quantity));
+        quantityByItemId.forEach((itemId, quantity) -> {
+            PrasadamItem item = orderableItem(itemsById.get(itemId), itemId, temple);
+            checkDailyLimit(item, request.collectionDate(), quantity);
+            order.addLine(item, quantity);
+        });
 
         return orderMapper.toResponse(orderRepository.save(order));
     }
@@ -77,6 +80,18 @@ public class OrderService {
         return orderRepository.findById(id)
                 .map(orderMapper::toResponse)
                 .orElseThrow(() -> new NotFoundException("Order %d not found".formatted(id)));
+    }
+
+    private void checkDailyLimit(PrasadamItem item, LocalDate collectionDate, int quantity) {
+        if (!item.hasDailyLimit()) {
+            return;
+        }
+        long alreadyOrdered = orderRepository.orderedQuantity(item.getTemple().getId(), collectionDate, item.getId());
+        if (item.exceedsDailyLimit(alreadyOrdered, quantity)) {
+            long left = Math.max(0, item.getDailyLimit() - alreadyOrdered);
+            throw new ConflictException("Daily limit reached for '%s' on %s: %d of %d left"
+                    .formatted(item.getName(), collectionDate, left, item.getDailyLimit()));
+        }
     }
 
     private PrasadamItem orderableItem(PrasadamItem item, Long itemId, Temple temple) {
