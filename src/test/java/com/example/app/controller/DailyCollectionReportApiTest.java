@@ -35,6 +35,8 @@ class DailyCollectionReportApiTest {
     private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
     private static final Instant JAN_16_0015_IST = Instant.parse("2026-01-15T18:45:00Z");
     private static final Instant JAN_15_2359_IST = Instant.parse("2026-01-15T18:29:00Z");
+    private static final Instant JAN_16_MIDNIGHT_IST = Instant.parse("2026-01-15T18:30:00Z");
+    private static final Instant JUST_BEFORE_JAN_16_IST = Instant.parse("2026-01-15T18:29:59.999999Z");
     private static final Instant JAN_16_1000_IST = Instant.parse("2026-01-16T04:30:00Z");
     private static final String COLLECTION_DATE = "2026-01-20";
 
@@ -66,7 +68,7 @@ class DailyCollectionReportApiTest {
 
     @Test
     void cancelledOrder_isExcludedFromReport_andFreesDailyLimit() throws Exception {
-        long kept = placeOrder(1, line(aravana, 2));
+        placeOrder(1, line(aravana, 2));
         long cancelled = placeOrder(1, line(aravana, 3), line(appam, 1));
         mockMvc.perform(post("/api/orders/" + cancelled + "/cancel")).andExpect(status().isOk());
 
@@ -78,24 +80,34 @@ class DailyCollectionReportApiTest {
                 .andExpect(jsonPath("$.items[0].orderCount").value(1))
                 .andExpect(content().string(containsString("\"totalAmount\":20.20")));
 
-        assertThat(kept).isNotEqualTo(cancelled);
         placeOrder(1, line(aravana, 3));
     }
 
     @Test
     void orderPlacedAt0015Ist_isCountedOnThatDate() throws Exception {
         now(JAN_16_0015_IST);
-        long earlyMorning = placeOrder(1, line(aravana, 1));
+        placeOrder(1, line(aravana, 1));
         now(JAN_15_2359_IST);
         placeOrder(1, line(appam, 1));
 
         String jan16 = report("2026-01-16");
         String jan15 = report("2026-01-15");
 
-        assertThat(earlyMorning).isPositive();
         assertThat(JsonPath.<List<String>>read(jan16, "$.items[*].itemName")).containsExactly("Aravana");
+        assertThat(jan16).contains("\"totalAmount\":10.10").contains("\"timeZone\":\"Asia/Kolkata\"");
         assertThat(JsonPath.<List<String>>read(jan15, "$.items[*].itemName")).containsExactly("Appam");
-        assertThat(JsonPath.<String>read(jan16, "$.timeZone")).isEqualTo("Asia/Kolkata");
+        assertThat(jan15).contains("\"totalAmount\":0.20");
+    }
+
+    @Test
+    void orderAtExactlyMidnightIst_belongsToTheNewDayOnly() throws Exception {
+        now(JAN_16_MIDNIGHT_IST);
+        placeOrder(1, line(aravana, 1));
+        now(JUST_BEFORE_JAN_16_IST);
+        placeOrder(1, line(appam, 1));
+
+        assertThat(report("2026-01-16")).contains("\"totalAmount\":10.10").doesNotContain("Appam");
+        assertThat(report("2026-01-15")).contains("\"totalAmount\":0.20").doesNotContain("Aravana");
     }
 
     @Test
