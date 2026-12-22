@@ -48,8 +48,12 @@ public class PrasadamItem {
         this.dailyLimit = dailyLimit;
     }
 
+    public boolean hasDailyLimit() {
+        return dailyLimit != null;
+    }
+
     public boolean exceedsDailyLimit(long alreadyOrdered, int requested) {
-        return dailyLimit != null && alreadyOrdered + requested > dailyLimit;
+        return hasDailyLimit() && alreadyOrdered + requested > dailyLimit;
     }
 
     public boolean belongsTo(Temple other) {

@@ -87,6 +87,9 @@ public class OrderService {
     }
 
     private void checkDailyLimit(PrasadamItem item, LocalDate collectionDate, int quantity) {
+        if (!item.hasDailyLimit()) {
+            return;
+        }
         long alreadyOrdered = orderLineRepository.orderedQuantity(item.getId(), collectionDate);
         if (item.exceedsDailyLimit(alreadyOrdered, quantity)) {
             long left = Math.max(0, item.getDailyLimit() - alreadyOrdered);
