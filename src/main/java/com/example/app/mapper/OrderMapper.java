@@ -2,6 +2,7 @@ package com.example.app.mapper;
 
 import com.example.app.dto.response.OrderLineResponse;
 import com.example.app.dto.response.OrderResponse;
+import com.example.app.dto.response.OrderSummaryResponse;
 import com.example.app.entity.OrderLine;
 import com.example.app.entity.PrasadamOrder;
 import org.springframework.stereotype.Component;
@@ -21,6 +22,18 @@ public class OrderMapper {
                 order.getTotal(),
                 order.getPlacedAt(),
                 order.getLines().stream().map(this::toLineResponse).toList());
+    }
+
+    public OrderSummaryResponse toSummary(PrasadamOrder order) {
+        return new OrderSummaryResponse(
+                order.getId(),
+                order.getDevoteeName(),
+                order.getPhone(),
+                order.getCounter(),
+                order.getCollectionDate(),
+                order.getStatus(),
+                order.getTotal(),
+                order.getPlacedAt());
     }
 
     private OrderLineResponse toLineResponse(OrderLine line) {
