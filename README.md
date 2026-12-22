@@ -109,10 +109,12 @@ Rejection example: `{"status":409,"error":"Conflict","message":"Daily limit reac
 ### Cancellation and daily collection (P4)
 | Method | Path | Result |
 |---|---|---|
-| POST | `/api/orders/{id}/cancel` | 200 order with `status: CANCELLED`, 404 unknown, 409 already cancelled |
+| POST | `/api/orders/{id}/cancel` | 200 order with `status: CANCELLED`, 404 unknown, 409 already cancelled or collection date passed |
 | GET | `/api/temples/{templeId}/reports/daily-collection?date=YYYY-MM-DD` | 200 report, 400 missing/invalid date, 404 unknown temple |
 
 - A cancelled order frees its daily limit immediately: limits only count orders that are not cancelled.
+- Orders can be cancelled up to and including their collection date (IST), never afterwards, so a day finance has reconciled can't change later.
+- Report rows show the item name and amount as they were at order time, so renaming or repricing an item never changes a past report.
 - The report covers orders **placed** on that date in Indian Standard Time (`app.time-zone`, `[00:00 IST, next day 00:00 IST)`),
   excluding cancelled orders. Each item row has the quantity sold, the number of orders and the amount. `totalAmount` is the
   sum of the item amounts, exact to the paisa (two decimals).
