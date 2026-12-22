@@ -23,6 +23,9 @@ public final class OrderSpecifications {
         if (criteria.phone() != null) {
             specifications.add((root, query, cb) -> cb.equal(root.get("phone"), criteria.phone()));
         }
+        if (criteria.asOf() != null) {
+            specifications.add((root, query, cb) -> cb.lessThanOrEqualTo(root.get("id"), criteria.asOf()));
+        }
         return Specification.allOf(specifications);
     }
 }

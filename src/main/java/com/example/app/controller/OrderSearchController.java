@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,7 +34,9 @@ public class OrderSearchController {
             @RequestParam(required = false) OrderStatus status,
             @RequestParam(required = false) @Pattern(regexp = "^\\d{10}$", message = "must be 10 digits") String phone,
             @RequestParam(defaultValue = "1") @Min(1) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return orderSearchService.search(templeId, new OrderSearchCriteria(collectionDate, status, phone), page, size);
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(required = false) @Positive Long asOf) {
+        return orderSearchService.search(
+                templeId, new OrderSearchCriteria(collectionDate, status, phone, asOf), page, size);
     }
 }

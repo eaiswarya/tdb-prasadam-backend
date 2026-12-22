@@ -34,9 +34,12 @@ public class OrderSearchService {
         if (!templeRepository.existsById(templeId)) {
             throw new NotFoundException("Temple %d not found".formatted(templeId));
         }
+        long asOf = criteria.asOf() != null ? criteria.asOf() : orderRepository.findMaxId();
+        OrderSearchCriteria snapshot = new OrderSearchCriteria(
+                criteria.collectionDate(), criteria.status(), criteria.phone(), asOf);
         PageRequest pageRequest = PageRequest.of(page - 1, size, NEWEST_FIRST);
         return PageResponse.of(orderRepository
-                .findAll(OrderSpecifications.matching(templeId, criteria), pageRequest)
-                .map(orderMapper::toSummary));
+                .findAll(OrderSpecifications.matching(templeId, snapshot), pageRequest)
+                .map(orderMapper::toSummary), asOf);
     }
 }
