@@ -54,12 +54,32 @@ Every error response uses the same JSON body:
 ```
 
 ## API
-Endpoints are documented per problem below and in Swagger UI.
+Endpoints are also documented in Swagger UI. Temples are seeded by migration: `1` Sabarimala, `2` Guruvayur.
+
+### Items and orders (P1)
+| Method | Path | Result |
+|---|---|---|
+| POST | `/api/temples/{templeId}/items` | 201 item, 400 invalid, 404 unknown temple, 409 duplicate name |
+| GET | `/api/temples/{templeId}/items` | 200 items sorted by name |
+| PUT | `/api/items/{id}` | 200 item (name, price, active), 404, 409 |
+| POST | `/api/orders` | 201 order with server-computed total, 400 invalid or past date, 404 unknown temple/item, 409 inactive item |
+| GET | `/api/orders/{id}` | 200 order, 404 |
+
+```bash
+curl -s -X POST localhost:8080/api/temples/1/items -H 'Content-Type: application/json' \
+  -d '{"name":"Aravana","price":100.00,"active":true}'
+curl -s -X POST localhost:8080/api/temples/1/items -H 'Content-Type: application/json' \
+  -d '{"name":"Appam","price":50.00,"active":true}'
+curl -s -X POST localhost:8080/api/orders -H 'Content-Type: application/json' \
+  -d '{"templeId":1,"devoteeName":"Ramesh","phone":"9876543210","counter":"PAMBA",
+       "collectionDate":"2026-12-31","items":[{"itemId":1,"quantity":2},{"itemId":2,"quantity":1}]}'
+```
+Counters: `PAMBA`, `SANNIDHANAM`, `NILAKKAL`. Phone: 10-digit Indian mobile number.
 
 ## Pull requests
 | Problem | PR |
 |---|---|
-| P1 – Items and Orders API | _pending_ |
+| P1 – Items and Orders API | [#5](https://github.com/eaiswarya/tdb-prasadam-backend/pull/5) |
 | P2 – Order Search | _pending_ |
 | P3 – Daily Limits | _pending_ |
 | P4 – Cancellation and Daily Collection | _pending_ |
