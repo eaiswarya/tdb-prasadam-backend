@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Entity
 @Table(name = "order_line")
@@ -43,7 +44,7 @@ public class OrderLine {
         this.item = item;
         this.quantity = quantity;
         this.unitPrice = item.getPrice();
-        this.lineTotal = item.getPrice().multiply(BigDecimal.valueOf(quantity));
+        this.lineTotal = unitPrice.multiply(BigDecimal.valueOf(quantity)).setScale(2, RoundingMode.HALF_UP);
     }
 
     public Long getId() {

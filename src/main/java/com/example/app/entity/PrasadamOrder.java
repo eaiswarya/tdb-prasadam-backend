@@ -14,6 +14,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -69,7 +70,7 @@ public class PrasadamOrder {
         this.collectionDate = collectionDate;
         this.placedAt = placedAt;
         this.status = OrderStatus.PLACED;
-        this.total = BigDecimal.ZERO.setScale(2);
+        this.total = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
     }
 
     public void addLine(PrasadamItem item, int quantity) {

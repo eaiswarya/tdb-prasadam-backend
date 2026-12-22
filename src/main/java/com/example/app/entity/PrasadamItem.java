@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Entity
 @Table(name = "prasadam_item")
@@ -36,13 +37,13 @@ public class PrasadamItem {
     public PrasadamItem(Temple temple, String name, BigDecimal price, boolean active) {
         this.temple = temple;
         this.name = name.strip();
-        this.price = price;
+        this.price = price.setScale(2, RoundingMode.HALF_UP);
         this.active = active;
     }
 
     public void update(String name, BigDecimal price, boolean active) {
         this.name = name.strip();
-        this.price = price;
+        this.price = price.setScale(2, RoundingMode.HALF_UP);
         this.active = active;
     }
 

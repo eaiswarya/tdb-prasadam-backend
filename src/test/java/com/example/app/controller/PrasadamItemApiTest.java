@@ -1,6 +1,8 @@
 package com.example.app.controller;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -39,6 +41,14 @@ class PrasadamItemApiTest {
                 .andExpect(jsonPath("$.name").value("Aravana"))
                 .andExpect(jsonPath("$.price").value(100.0))
                 .andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
+    void createItem_integerPrice_isReturnedWithTwoDecimals() throws Exception {
+        mockMvc.perform(post("/api/temples/1/items").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Unniyappam\",\"price\":100,\"active\":true}"))
+                .andExpect(status().isCreated())
+                .andExpect(content().string(containsString("\"price\":100.00")));
     }
 
     @Test
