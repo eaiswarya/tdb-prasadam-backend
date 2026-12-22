@@ -15,7 +15,9 @@ import com.jayway.jsonpath.JsonPath;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
@@ -27,8 +29,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.jpa.properties.hibernate.session_factory.statement_inspector="
+        + "com.example.app.controller.CapturedSql")
 @AutoConfigureMockMvc
 class OrderSearchApiTest {
 
@@ -88,6 +92,7 @@ class OrderSearchApiTest {
     void pageTwo_returnsNextSet_withNoRepeatsOrGaps() throws Exception {
         List<Long> placed = new ArrayList<>();
         IntStream.range(0, 25).forEach(i -> placed.add(place(1L, PHONE_A, tomorrow)));
+        jdbcTemplate.update("UPDATE prasadam_order SET placed_at = ?", OffsetDateTime.now(clock));
 
         List<Long> pageOne = ids(fetchPage(1, 10));
         List<Long> pageTwo = ids(fetchPage(2, 10));
@@ -101,7 +106,23 @@ class OrderSearchApiTest {
         concatenated.addAll(pageTwo);
         concatenated.addAll(pageThree);
         assertThat(concatenated).isEqualTo(everything);
-        assertThat(concatenated).containsExactlyInAnyOrderElementsOf(placed);
+        assertThat(concatenated).isEqualTo(placed.reversed());
+    }
+
+    @Test
+    void newOrderBetweenPageRequests_doesNotShiftPageTwo() throws Exception {
+        List<Long> placed = new ArrayList<>();
+        IntStream.range(0, 15).forEach(i -> placed.add(place(1L, PHONE_A, tomorrow)));
+
+        String firstPage = fetchPage(1, 10, null);
+        long asOf = ((Number) JsonPath.read(firstPage, "$.asOf")).longValue();
+        long placedLater = place(1L, PHONE_A, tomorrow);
+        List<Long> pageTwo = ids(fetchPage(2, 10, asOf));
+
+        assertThat(asOf).isEqualTo(placed.getLast());
+        assertThat(ids(firstPage)).doesNotContainAnyElementsOf(pageTwo);
+        assertThat(pageTwo).hasSize(5).doesNotContain(placedLater);
+        assertThat(ids(fetchPage(1, 10, null))).first().isEqualTo(placedLater);
     }
 
     @Test
@@ -170,31 +191,50 @@ class OrderSearchApiTest {
     }
 
     @Test
-    void commonSearches_useCompositeIndexes() {
+    void commonSearches_useCompositeIndexes() throws Exception {
         jdbcTemplate.update("""
                 INSERT INTO prasadam_order (temple_id, devotee_name, phone, collection_counter, collection_date,
                                             status, total, placed_at)
-                SELECT MOD(X, 2) + 1, 'Devotee', CAST(9000000000 + X AS VARCHAR), 'PAMBA', DATEADD('DAY', MOD(X, 30), CAST(? AS DATE)),
-                       'PLACED', 100.00, CURRENT_TIMESTAMP
+                SELECT MOD(X, 2) + 1, 'Devotee', CAST(9000000000 + X AS VARCHAR), 'PAMBA',
+                       DATEADD('DAY', MOD(X, 30), CAST(? AS DATE)), 'PLACED', 100.00, CURRENT_TIMESTAMP
                 FROM SYSTEM_RANGE(1, 5000)""", tomorrow);
         jdbcTemplate.execute("ANALYZE");
-        String select = "EXPLAIN select po1_0.id,po1_0.phone,po1_0.total from prasadam_order po1_0 where ";
-        String pageClause = " order by po1_0.placed_at desc,po1_0.id desc offset ? rows fetch first ? rows only";
-        String phonePlan = jdbcTemplate.queryForObject(
-                select + "po1_0.temple_id=? and po1_0.phone=?" + pageClause,
-                String.class, 1L, PHONE_A, 0, 20);
-        String counterPlan = jdbcTemplate.queryForObject(
-                select + "po1_0.temple_id=? and po1_0.collection_date=? and po1_0.status=?" + pageClause,
-                String.class, 1L, tomorrow, "PLACED", 0, 20);
+        long asOf = jdbcTemplate.queryForObject("SELECT MAX(id) FROM prasadam_order", Long.class);
 
-        assertThat(phonePlan).contains("IDX_ORDER_TEMPLE_PHONE");
-        assertThat(counterPlan).contains("IDX_ORDER_TEMPLE_DATE_STATUS");
+        CapturedSql.clear();
+        mockMvc.perform(get("/api/temples/1/orders").param("phone", "9000000002").param("size", "1"))
+                .andExpect(status().isOk());
+        assertThat(CapturedSql.against("prasadam_order")).hasSize(2).allSatisfy(sql ->
+                assertThat(explain(sql, 1L, "9000000002", asOf, 0, 1)).contains("IDX_ORDER_TEMPLE_PHONE"));
+
+        CapturedSql.clear();
+        mockMvc.perform(get("/api/temples/1/orders")
+                        .param("collectionDate", tomorrow.plusDays(2).toString())
+                        .param("status", "PLACED"))
+                .andExpect(status().isOk());
+        assertThat(CapturedSql.against("prasadam_order")).hasSize(2).allSatisfy(sql ->
+                assertThat(explain(sql, 1L, tomorrow.plusDays(2), "PLACED", asOf, 0, 20))
+                        .contains("IDX_ORDER_TEMPLE_DATE_STATUS"));
+    }
+
+    private String explain(String sql, Object... parameters) {
+        int placeholders = (int) sql.chars().filter(c -> c == '?').count();
+        return jdbcTemplate.queryForObject("EXPLAIN " + sql, String.class,
+                Arrays.copyOf(parameters, placeholders));
     }
 
     private String fetchPage(int page, int size) throws Exception {
-        return mockMvc.perform(get("/api/temples/1/orders")
-                        .param("page", String.valueOf(page))
-                        .param("size", String.valueOf(size)))
+        return fetchPage(page, size, null);
+    }
+
+    private String fetchPage(int page, int size, Long asOf) throws Exception {
+        MockHttpServletRequestBuilder request = get("/api/temples/1/orders")
+                .param("page", String.valueOf(page))
+                .param("size", String.valueOf(size));
+        if (asOf != null) {
+            request.param("asOf", String.valueOf(asOf));
+        }
+        return mockMvc.perform(request)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page").value(page))
                 .andReturn().getResponse().getContentAsString();
