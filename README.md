@@ -76,6 +76,21 @@ curl -s -X POST localhost:8080/api/orders -H 'Content-Type: application/json' \
 ```
 Counters: `PAMBA`, `SANNIDHANAM`, `NILAKKAL`. Phone: 10-digit Indian mobile number.
 
+### Order search (P2)
+| Method | Path | Result |
+|---|---|---|
+| GET | `/api/temples/{templeId}/orders` | 200 page of orders, 400 invalid parameter, 404 unknown temple |
+
+Query parameters (all optional): `collectionDate` (`YYYY-MM-DD`), `status` (`PLACED`, `CANCELLED`), `phone` (10 digits),
+`page` (1-based, default 1), `size` (1–100, default 20). Results are always sorted newest first (`placedAt desc, id desc`),
+so paging is stable.
+
+```bash
+curl -s "localhost:8080/api/temples/1/orders?phone=9876543210"
+curl -s "localhost:8080/api/temples/1/orders?collectionDate=2026-12-31&status=PLACED&page=2&size=20"
+```
+Response: `{ "items": [...], "page": 2, "size": 20, "totalElements": 45, "totalPages": 3 }`
+
 ## Pull requests
 | Problem | PR |
 |---|---|
