@@ -94,6 +94,17 @@ curl -s "localhost:8080/api/temples/1/orders?collectionDate=2026-12-31&status=PL
 ```
 Response: `{ "items": [...], "page": 2, "size": 20, "totalElements": 45, "totalPages": 3, "asOf": 1234 }`
 
+### Daily limits (P3)
+Items accept an optional `dailyLimit` (a positive integer; omit it or send `null` for no limit) on create and update.
+An order is rejected with **409** if it would take any item over its limit for that **collection date**. Cancelled orders
+don't count. The limit holds under simultaneous online and counter orders: the order transaction locks the item rows
+(`SELECT … FOR UPDATE`, in ascending id order) before summing what has already been ordered.
+
+```bash
+curl -s -X PUT localhost:8080/api/items/1 -H 'Content-Type: application/json'   -d '{"name":"Aravana","price":100.00,"active":true,"dailyLimit":500}'
+```
+Rejection example: `{"status":409,"error":"Conflict","message":"Daily limit reached for 'Aravana' on 2026-12-31: 1 of 5 left",...}`
+
 ## Pull requests
 | Problem | PR |
 |---|---|
