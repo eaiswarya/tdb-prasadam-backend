@@ -1,5 +1,7 @@
 package com.example.app.controller;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -9,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import java.time.Clock;
 import java.time.LocalDate;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,11 +20,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.jdbc.JdbcTestUtils;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Transactional
 class OrderApiTest {
 
     @Autowired
@@ -30,11 +33,20 @@ class OrderApiTest {
     @Autowired
     private Clock clock;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     private LocalDate tomorrow;
 
     @BeforeEach
     void setUp() {
+        deleteOrdersAndItems();
         tomorrow = LocalDate.now(clock).plusDays(1);
+    }
+
+    @AfterEach
+    void deleteOrdersAndItems() {
+        JdbcTestUtils.deleteFromTables(jdbcTemplate, "order_line", "prasadam_order", "prasadam_item");
     }
 
     @Test
@@ -44,7 +56,8 @@ class OrderApiTest {
 
         String body = placeOrder(orderJson(1, tomorrow, line(aravana, 2), line(appam, 1)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.total").value(250.0))
+                .andExpect(content().string(containsString("\"total\":250.00")))
+                .andExpect(content().string(containsString("\"lineTotal\":200.00")))
                 .andExpect(jsonPath("$.status").value("PLACED"))
                 .andExpect(jsonPath("$.lines.length()").value(2))
                 .andExpect(jsonPath("$.lines[?(@.itemName == 'Aravana')].lineTotal").value(200.0))
@@ -54,7 +67,8 @@ class OrderApiTest {
         long orderId = ((Number) JsonPath.read(body, "$.id")).longValue();
         mockMvc.perform(get("/api/orders/" + orderId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(250.0))
+                .andExpect(content().string(containsString("\"total\":250.00")))
+                .andExpect(jsonPath("$.lines.length()").value(2))
                 .andExpect(jsonPath("$.devoteeName").value("Ramesh"))
                 .andExpect(jsonPath("$.phone").value("9876543210"))
                 .andExpect(jsonPath("$.counter").value("PAMBA"))
@@ -74,24 +88,33 @@ class OrderApiTest {
     void placeOrder_itemDeactivatedAfterCreation_isRejected() throws Exception {
         long payasam = createItem(1, "Payasam", "60.00", true);
         mockMvc.perform(put("/api/items/" + payasam).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Payasam\",\"price\":60,\"active\":false}"));
+                        .content("{\"name\":\"Payasam\",\"price\":60,\"active\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(false));
 
-        placeOrder(orderJson(1, tomorrow, line(payasam, 1))).andExpect(status().isConflict());
+        placeOrder(orderJson(1, tomorrow, line(payasam, 1)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Item 'Payasam' is not active"));
     }
 
     @Test
     void placeOrder_priceChangeLater_keepsOriginalTotal() throws Exception {
         long aravana = createItem(1, "Aravana", "100.00", true);
         String body = placeOrder(orderJson(1, tomorrow, line(aravana, 1)))
+                .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         long orderId = ((Number) JsonPath.read(body, "$.id")).longValue();
 
         mockMvc.perform(put("/api/items/" + aravana).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Aravana\",\"price\":150,\"active\":true}"));
+                        .content("{\"name\":\"Aravana\",\"price\":150,\"active\":true}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/temples/1/items"))
+                .andExpect(content().string(containsString("\"price\":150.00")));
 
         mockMvc.perform(get("/api/orders/" + orderId))
-                .andExpect(jsonPath("$.total").value(100.0))
-                .andExpect(jsonPath("$.lines[0].unitPrice").value(100.0));
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"total\":100.00")))
+                .andExpect(content().string(containsString("\"unitPrice\":100.00")));
     }
 
     @Test
