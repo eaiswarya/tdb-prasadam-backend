@@ -1,5 +1,6 @@
 package com.example.app.controller;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -11,7 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +25,9 @@ class PrasadamItemApiTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     void createItem_returnsCreatedItem() throws Exception {
@@ -43,6 +49,25 @@ class PrasadamItemApiTest {
                         .content("{\"name\":\"appam\",\"price\":50,\"active\":true}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Item 'appam' already exists in temple 1"));
+    }
+
+    @Test
+    void createItem_nameWithSurroundingSpaces_isStrippedAndTreatedAsDuplicate() throws Exception {
+        createItem("Aravana");
+
+        mockMvc.perform(post("/api/temples/1/items").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\" ARAVANA \",\"price\":100,\"active\":true}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Item 'ARAVANA' already exists in temple 1"));
+    }
+
+    @Test
+    void database_rejectsCaseInsensitiveDuplicateNamesEvenWithoutServiceCheck() {
+        jdbcTemplate.update("INSERT INTO prasadam_item (temple_id, name, price, active) VALUES (1, 'Aravana', 100, TRUE)");
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "INSERT INTO prasadam_item (temple_id, name, price, active) VALUES (1, ' aravana ', 100, TRUE)"))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test

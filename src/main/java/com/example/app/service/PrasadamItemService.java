@@ -30,10 +30,11 @@ public class PrasadamItemService {
     @Transactional
     public ItemResponse create(Long templeId, ItemRequest request) {
         Temple temple = findTemple(templeId);
-        if (itemRepository.existsByTempleIdAndNameIgnoreCase(templeId, request.name())) {
-            throw new ConflictException("Item '%s' already exists in temple %d".formatted(request.name(), templeId));
+        String name = request.name().strip();
+        if (itemRepository.existsByTempleIdAndNameIgnoreCase(templeId, name)) {
+            throw new ConflictException("Item '%s' already exists in temple %d".formatted(name, templeId));
         }
-        PrasadamItem item = new PrasadamItem(temple, request.name(), request.price(), request.active());
+        PrasadamItem item = new PrasadamItem(temple, name, request.price(), request.active());
         return itemMapper.toResponse(itemRepository.save(item));
     }
 
@@ -50,11 +51,12 @@ public class PrasadamItemService {
         PrasadamItem item = itemRepository.findById(itemId)
                 .orElseThrow(() -> new NotFoundException("Item %d not found".formatted(itemId)));
         Long templeId = item.getTemple().getId();
-        if (itemRepository.existsByTempleIdAndNameIgnoreCaseAndIdNot(templeId, request.name(), itemId)) {
-            throw new ConflictException("Item '%s' already exists in temple %d".formatted(request.name(), templeId));
+        String name = request.name().strip();
+        if (itemRepository.existsByTempleIdAndNameIgnoreCaseAndIdNot(templeId, name, itemId)) {
+            throw new ConflictException("Item '%s' already exists in temple %d".formatted(name, templeId));
         }
-        item.update(request.name(), request.price(), request.active());
-        return itemMapper.toResponse(item);
+        item.update(name, request.price(), request.active());
+        return itemMapper.toResponse(itemRepository.saveAndFlush(item));
     }
 
     private Temple findTemple(Long templeId) {

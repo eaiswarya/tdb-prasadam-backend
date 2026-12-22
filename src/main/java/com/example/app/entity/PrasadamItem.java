@@ -35,13 +35,13 @@ public class PrasadamItem {
 
     public PrasadamItem(Temple temple, String name, BigDecimal price, boolean active) {
         this.temple = temple;
-        this.name = name;
+        this.name = name.strip();
         this.price = price;
         this.active = active;
     }
 
     public void update(String name, BigDecimal price, boolean active) {
-        this.name = name;
+        this.name = name.strip();
         this.price = price;
         this.active = active;
     }

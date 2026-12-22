@@ -12,8 +12,9 @@ CREATE TABLE prasadam_item (
     name VARCHAR(100) NOT NULL,
     price NUMERIC(12, 2) NOT NULL,
     active BOOLEAN NOT NULL,
+    name_key VARCHAR(100) GENERATED ALWAYS AS (LOWER(TRIM(name))),
     CONSTRAINT fk_item_temple FOREIGN KEY (temple_id) REFERENCES temple (id),
-    CONSTRAINT uk_item_temple_name UNIQUE (temple_id, name)
+    CONSTRAINT uk_item_temple_name_key UNIQUE (temple_id, name_key)
 );
 
 CREATE TABLE prasadam_order (
@@ -39,3 +40,5 @@ CREATE TABLE order_line (
     CONSTRAINT fk_line_order FOREIGN KEY (order_id) REFERENCES prasadam_order (id),
     CONSTRAINT fk_line_item FOREIGN KEY (item_id) REFERENCES prasadam_item (id)
 );
+
+CREATE INDEX idx_order_line_order ON order_line (order_id);
