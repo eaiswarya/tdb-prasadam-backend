@@ -1,5 +1,6 @@
 package com.example.app.entity;
 
+import com.example.app.exception.ConflictException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -85,7 +86,14 @@ public class PrasadamOrder {
         return status == OrderStatus.CANCELLED;
     }
 
-    public void cancel(Instant at) {
+    public void cancel(Instant at, LocalDate today) {
+        if (isCancelled()) {
+            throw new ConflictException("Order %d is already cancelled".formatted(id));
+        }
+        if (collectionDate.isBefore(today)) {
+            throw new ConflictException("Order %d can no longer be cancelled: collection date %s has passed"
+                    .formatted(id, collectionDate));
+        }
         this.status = OrderStatus.CANCELLED;
         this.cancelledAt = at;
     }

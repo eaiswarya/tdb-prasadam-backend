@@ -78,6 +78,26 @@ class CancellationApiTest {
     }
 
     @Test
+    void cancelOrder_afterCollectionDateHasPassed_returns409() throws Exception {
+        long orderId = orderId(placeOrder(1).andExpect(status().isCreated()));
+        jdbcTemplate.update("UPDATE prasadam_order SET collection_date = ? WHERE id = ?",
+                LocalDate.now(clock).minusDays(1), orderId);
+
+        mockMvc.perform(post("/api/orders/" + orderId + "/cancel"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Order %d can no longer be cancelled: collection date %s has passed"
+                        .formatted(orderId, LocalDate.now(clock).minusDays(1))));
+    }
+
+    @Test
+    void cancelOrder_onCollectionDayItself_isAllowed() throws Exception {
+        long orderId = orderId(placeOrder(1).andExpect(status().isCreated()));
+        jdbcTemplate.update("UPDATE prasadam_order SET collection_date = ? WHERE id = ?", LocalDate.now(clock), orderId);
+
+        mockMvc.perform(post("/api/orders/" + orderId + "/cancel")).andExpect(status().isOk());
+    }
+
+    @Test
     void cancelOrder_unknownId_returns404() throws Exception {
         mockMvc.perform(post("/api/orders/999999/cancel"))
                 .andExpect(status().isNotFound())
