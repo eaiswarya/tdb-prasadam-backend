@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -87,6 +88,14 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void lockTimeoutReturns503AskingToRetry() throws Exception {
+        mockMvc.perform(get("/probe/503"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.status").value(503))
+                .andExpect(jsonPath("$.message").value("Too many simultaneous orders, please retry"));
+    }
+
+    @Test
     void unexpectedErrorHidesDetails() throws Exception {
         mockMvc.perform(get("/probe/500"))
                 .andExpect(status().isInternalServerError())
@@ -114,6 +123,9 @@ class GlobalExceptionHandlerTest {
             }
             if (id == 409) {
                 throw new ConflictException("Probe is in conflict");
+            }
+            if (id == 503) {
+                throw new CannotAcquireLockException("Timeout trying to lock table");
             }
             if (id == 500) {
                 throw new IllegalStateException("database password leaked");
