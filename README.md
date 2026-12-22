@@ -79,7 +79,7 @@ Counters: `PAMBA`, `SANNIDHANAM`, `NILAKKAL`. Phone: 10-digit Indian mobile numb
 ## Pull requests
 | Problem | PR |
 |---|---|
-| P1 – Items and Orders API | _pending_ |
+| P1 – Items and Orders API | [#5](https://github.com/eaiswarya/tdb-prasadam-backend/pull/5) |
 | P2 – Order Search | _pending_ |
 | P3 – Daily Limits | _pending_ |
 | P4 – Cancellation and Daily Collection | _pending_ |
