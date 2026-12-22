@@ -10,7 +10,6 @@ import com.example.app.exception.BadRequestException;
 import com.example.app.exception.ConflictException;
 import com.example.app.exception.NotFoundException;
 import com.example.app.mapper.OrderMapper;
-import com.example.app.repository.OrderLineRepository;
 import com.example.app.repository.OrderRepository;
 import com.example.app.repository.PrasadamItemRepository;
 import com.example.app.repository.TempleRepository;
@@ -30,7 +29,6 @@ public class OrderService {
     private final TempleRepository templeRepository;
     private final PrasadamItemRepository itemRepository;
     private final OrderRepository orderRepository;
-    private final OrderLineRepository orderLineRepository;
     private final OrderMapper orderMapper;
     private final Clock clock;
 
@@ -38,13 +36,11 @@ public class OrderService {
             TempleRepository templeRepository,
             PrasadamItemRepository itemRepository,
             OrderRepository orderRepository,
-            OrderLineRepository orderLineRepository,
             OrderMapper orderMapper,
             Clock clock) {
         this.templeRepository = templeRepository;
         this.itemRepository = itemRepository;
         this.orderRepository = orderRepository;
-        this.orderLineRepository = orderLineRepository;
         this.orderMapper = orderMapper;
         this.clock = clock;
     }
@@ -90,7 +86,7 @@ public class OrderService {
         if (!item.hasDailyLimit()) {
             return;
         }
-        long alreadyOrdered = orderLineRepository.orderedQuantity(item.getId(), collectionDate);
+        long alreadyOrdered = orderRepository.orderedQuantity(item.getTemple().getId(), collectionDate, item.getId());
         if (item.exceedsDailyLimit(alreadyOrdered, quantity)) {
             long left = Math.max(0, item.getDailyLimit() - alreadyOrdered);
             throw new ConflictException("Daily limit reached for '%s' on %s: %d of %d left"
