@@ -45,8 +45,8 @@ class OrderedQuantityQueryPlanTest {
                        DATEADD('DAY', MOD(X, 60), CAST(? AS DATE)), 'PLACED', 200.00, CURRENT_TIMESTAMP
                 FROM SYSTEM_RANGE(1, 6000)""", firstDay);
         jdbcTemplate.update("""
-                INSERT INTO order_line (order_id, item_id, quantity, unit_price, line_total)
-                SELECT id, ?, 2, 100.00, 200.00 FROM prasadam_order""", itemId);
+                INSERT INTO order_line (order_id, item_id, item_name, quantity, unit_price, line_total)
+                SELECT id, ?, 'Aravana', 2, 100.00, 200.00 FROM prasadam_order""", itemId);
         jdbcTemplate.execute("ANALYZE");
     }
 

@@ -106,10 +106,33 @@ curl -s -X PUT localhost:8080/api/items/1 -H 'Content-Type: application/json'   
 ```
 Rejection example: `{"status":409,"error":"Conflict","message":"Daily limit reached for 'Aravana' on 2026-12-31: 1 of 5 left",...}`
 
+### Cancellation and daily collection (P4)
+| Method | Path | Result |
+|---|---|---|
+| POST | `/api/orders/{id}/cancel` | 200 order with `status: CANCELLED`, 404 unknown, 409 already cancelled or collection date passed |
+| GET | `/api/temples/{templeId}/reports/daily-collection?date=YYYY-MM-DD` | 200 report, 400 missing/invalid date, 404 unknown temple |
+
+- A cancelled order frees its daily limit immediately: limits only count orders that are not cancelled.
+- Orders can be cancelled up to and including their collection date (IST), never afterwards, so a day finance has reconciled can't change later.
+- Report rows show the item name and amount as they were at order time, so renaming or repricing an item never changes a past report.
+- The report covers orders **placed** on that date in Indian Standard Time (`app.time-zone`, `[00:00 IST, next day 00:00 IST)`),
+  excluding cancelled orders. Each item row has the quantity sold, the number of orders and the amount. `totalAmount` is the
+  sum of the item amounts, exact to the paisa (two decimals).
+
+```bash
+curl -s -X POST localhost:8080/api/orders/1/cancel
+curl -s "localhost:8080/api/temples/1/reports/daily-collection?date=2026-12-22"
+```
+```json
+{"templeId":1,"date":"2026-12-22","timeZone":"Asia/Kolkata","totalAmount":250.00,
+ "items":[{"itemId":2,"itemName":"Appam","quantity":1,"orderCount":1,"amount":50.00},
+          {"itemId":1,"itemName":"Aravana","quantity":2,"orderCount":1,"amount":200.00}]}
+```
+
 ## Pull requests
 | Problem | PR |
 |---|---|
 | P1 – Items and Orders API | [#5](https://github.com/eaiswarya/tdb-prasadam-backend/pull/5) |
 | P2 – Order Search | [#6](https://github.com/eaiswarya/tdb-prasadam-backend/pull/6) |
 | P3 – Daily Limits | [#7](https://github.com/eaiswarya/tdb-prasadam-backend/pull/7) |
-| P4 – Cancellation and Daily Collection | _pending_ |
+| P4 – Cancellation and Daily Collection | [#8](https://github.com/eaiswarya/tdb-prasadam-backend/pull/8) |

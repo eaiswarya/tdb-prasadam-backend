@@ -31,6 +31,11 @@ public class OrderController {
         return orderService.place(request);
     }
 
+    @PostMapping("/{id}/cancel")
+    public OrderResponse cancel(@PathVariable Long id) {
+        return orderService.cancel(id);
+    }
+
     @GetMapping("/{id}")
     public OrderResponse get(@PathVariable Long id) {
         return orderService.get(id);

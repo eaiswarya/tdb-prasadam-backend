@@ -28,6 +28,8 @@ public class OrderLine {
     @JoinColumn(name = "item_id")
     private PrasadamItem item;
 
+    private String itemName;
+
     private int quantity;
 
     @Column(precision = 12, scale = 2)
@@ -42,6 +44,7 @@ public class OrderLine {
     OrderLine(PrasadamOrder order, PrasadamItem item, int quantity) {
         this.order = order;
         this.item = item;
+        this.itemName = item.getName();
         this.quantity = quantity;
         this.unitPrice = item.getPrice();
         this.lineTotal = unitPrice.multiply(BigDecimal.valueOf(quantity)).setScale(2, RoundingMode.HALF_UP);
@@ -57,6 +60,10 @@ public class OrderLine {
 
     public PrasadamItem getItem() {
         return item;
+    }
+
+    public String getItemName() {
+        return itemName;
     }
 
     public int getQuantity() {
