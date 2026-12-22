@@ -98,7 +98,8 @@ Response: `{ "items": [...], "page": 2, "size": 20, "totalElements": 45, "totalP
 Items accept an optional `dailyLimit` (a positive integer; omit it or send `null` for no limit) on create and update.
 An order is rejected with **409** if it would take any item over its limit for that **collection date**. Cancelled orders
 don't count. The limit holds under simultaneous online and counter orders: the order transaction locks the item rows
-(`SELECT … FOR UPDATE`, in ascending id order) before summing what has already been ordered.
+(`SELECT … FOR UPDATE`, in ascending id order) before summing what has already been ordered for that temple and day.
+If an order can't get the lock within H2's 10 s `LOCK_TIMEOUT`, it gets **503** "Too many simultaneous orders, please retry".
 
 ```bash
 curl -s -X PUT localhost:8080/api/items/1 -H 'Content-Type: application/json'   -d '{"name":"Aravana","price":100.00,"active":true,"dailyLimit":500}'
