@@ -110,5 +110,5 @@ Rejection example: `{"status":409,"error":"Conflict","message":"Daily limit reac
 |---|---|
 | P1 – Items and Orders API | [#5](https://github.com/eaiswarya/tdb-prasadam-backend/pull/5) |
 | P2 – Order Search | [#6](https://github.com/eaiswarya/tdb-prasadam-backend/pull/6) |
-| P3 – Daily Limits | _pending_ |
+| P3 – Daily Limits | [#7](https://github.com/eaiswarya/tdb-prasadam-backend/pull/7) |
 | P4 – Cancellation and Daily Collection | _pending_ |
